@@ -1,0 +1,8 @@
+{
+  "hours_compared": 4015,
+  "pearson_r_hourly": 0.89249914834964,
+  "nrmse_hourly": 0.3212032302960366,
+  "pearson_r_daily": 0.8819908250194652,
+  "kpx_share_after_19h": 0.09689551003702779,
+  "sim_share_after_19h": 0.007965219028617087
+}

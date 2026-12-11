@@ -1,0 +1,69 @@
+# Jeonnam semiconductor-fab case, 2035 capacities.
+# Every assumption used by the simulator lives in this file.
+# Values marked [report] follow Lee (2026), "Jeonnam-Gwangju semiconductor cluster
+# power-supply review", v5.0, so that annual results can be checked against it.
+
+name: jeonnam_2035
+
+weather:
+  source: open-meteo-era5          # ERA5 reanalysis via the Open-Meteo archive API
+  years: [1991, 2025]              # inclusive range of weather years
+  timezone: Asia/Seoul
+
+load:                              # L_t : flat fab load
+  peak_gw: 6.4                     # [report] four fabs
+  load_factor: 0.90                # [report] -> 5.76 GW average, 50.5 TWh/yr
+
+solar:                             # part of G_t
+  capacity_gw: 16.85               # [report] 2035 Gwangju-Jeonnam
+  sites:                           # representative Jeonnam PV areas (lat, lon)
+    - [34.81, 126.39]              # Mokpo / Muan
+    - [35.28, 126.51]              # Yeonggwang
+    - [34.57, 126.60]              # Haenam
+    - [34.61, 127.28]              # Goheung
+  tilt_deg: 30
+  azimuth_deg: 180
+  dc_ac_ratio: 1.2
+  system_losses_pct: 14.0          # PVWatts default
+  gamma_pdc: -0.004                # power temperature coefficient (1/C)
+  inverter_eff: 0.96
+
+wind:                              # part of G_t (offshore)
+  capacity_gw: 34.55               # [report] 2035 wind, treated as offshore
+  sites:                           # Shinan offshore wind zone (lat, lon)
+    - [35.00, 125.90]
+    - [34.75, 125.65]
+  extra_sites:                     # robustness check only (hourmatch.robustness)
+    - [35.20, 125.80]
+    - [34.85, 125.45]
+    - [35.10, 126.10]              # same ERA5 grid cell as [35.00, 125.90]
+  hub_height_m: 150
+  shear_exponent: 0.11             # power-law extrapolation from 100 m (offshore)
+  power_curve:                     # generic 15 MW class, normalised to rated power
+    cut_in_ms: 3.0
+    rated_ms: 10.6
+    cut_out_ms: 25.0
+  losses_pct: 15.0                 # wake + availability + electrical
+
+capacity_factor:
+  # physical : use the capacity factors produced by the weather models
+  # report   : rescale each year so solar = 16% and wind = 26% [report]
+  mode: report
+  report_solar: 0.16
+  report_wind: 0.26
+
+storage:                           # BESS + pumped hydro pooled into one store (base case);
+                                   # hourmatch.robustness models them separately
+  planned_energy_gwh: 24.0         # [report] BESS 16 + pumped hydro 8 GWh
+  duration_h: 4.0                  # power = energy / duration
+  eta_charge: 0.95                 # 0.95 x 0.95 = 0.9025 round-trip efficiency
+  eta_discharge: 0.95
+  sweep_energy_gwh: [0, 12, 24, 48, 96, 192, 384, 768]
+  targets: [0.90, 0.95]            # hourly matching targets for required storage
+
+metrics:
+  # Granularities for C(k). Year > month > day > hour and year > week > day >
+  # 12h > 6h > 3h > hour are nested, so C can only stay equal or fall along each chain. Calendar months
+  # are used; Feb 29 is dropped so that every year has 8760 hours.
+  granularities: [year, month, week, day, 12h, 6h, 3h, hour]
+  deficit_windows_days: [1, 2, 3, 5, 7]
